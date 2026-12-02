@@ -476,7 +476,7 @@ function BonusItemMark({ text, img }) {
         src={img}
         alt=""
         loading="lazy"
-        className="w-7 h-7 rounded object-contain bg-white border border-gray-100 flex-shrink-0"
+        className="w-8 h-8 rounded-md object-contain bg-white border border-gray-100 flex-shrink-0"
       />
     );
   }
