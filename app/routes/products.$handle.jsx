@@ -26,6 +26,7 @@ import { VoucherInline } from '~/components/VoucherInline';
 import { IsiBoxList } from '~/components/IsiBoxList';
 import { StockAlertButton } from '~/components/StockAlertButton';
 import { gaEvent, gaProductItem } from '~/lib/analytics';
+import { getFreeItemImageMap, freeItemKey } from '~/lib/freeItemImages';
 
 // custom.unit_demo → ["Tangerang","Depok"] (list metafield = JSON string). Tolerates a plain
 // single-line value ("Tangerang, Depok") in case staff created the definition as plain text.
@@ -467,7 +468,29 @@ function BonusItemIcon({ text }) {
   );
 }
 
+// Staff-attached photo when the free item has one in the library; else the icon.
+function BonusItemMark({ text, img }) {
+  if (img) {
+    return (
+      <img
+        src={img}
+        alt=""
+        loading="lazy"
+        className="w-7 h-7 rounded object-contain bg-white border border-gray-100 flex-shrink-0"
+      />
+    );
+  }
+  return <BonusItemIcon text={text} />;
+}
+
 function BonusGratis({ value, className = '' }) {
+  const [imgMap, setImgMap] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    getFreeItemImageMap().then((m) => { if (alive) setImgMap(m); }).catch(() => {});
+    return () => { alive = false; };
+  }, []);
+
   const rows = (value ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
   if (!rows.length) return null;
   const items = rows.filter((r) => !isBonusNote(r));
@@ -483,8 +506,8 @@ function BonusGratis({ value, className = '' }) {
       </div>
       <ul className="px-3 py-2 m-0 list-none flex flex-col gap-1.5">
         {items.map((str, i) => (
-          <li key={i} className="flex items-start gap-2 m-0 text-[13px] text-gray-700 leading-snug">
-            <BonusItemIcon text={str} />
+          <li key={i} className="flex items-center gap-2 m-0 text-[13px] text-gray-700 leading-snug">
+            <BonusItemMark text={str} img={imgMap ? imgMap[freeItemKey(str)] : null} />
             {str}
           </li>
         ))}
