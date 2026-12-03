@@ -470,12 +470,19 @@ function BonusItemIcon({ text }) {
 
 // Each bonus item sits in a fixed framed tile so photos have presence and
 // photo-less items (icon fallback) stay visually consistent. Same on desktop + mobile.
-function BonusItemMark({ text, img }) {
+// When a photo is attached the tile is clickable → opens a larger preview.
+function BonusItemMark({ text, img, onPreview }) {
   if (img) {
     return (
-      <span className="w-11 h-11 shrink-0 rounded-lg border border-gray-200 bg-white overflow-hidden flex items-center justify-center">
+      <button
+        type="button"
+        onClick={() => onPreview({ img, label: text })}
+        title="Lihat gambar"
+        aria-label={`Lihat gambar ${text}`}
+        className="w-11 h-11 shrink-0 rounded-lg border border-gray-200 bg-white overflow-hidden flex items-center justify-center cursor-zoom-in hover:border-emerald-400 hover:ring-2 hover:ring-emerald-100 transition"
+      >
         <img src={img} alt="" loading="lazy" className="w-full h-full object-contain" />
-      </span>
+      </button>
     );
   }
   const path = BONUS_ICON_PATHS[bonusIconName(text)];
@@ -490,17 +497,25 @@ function BonusItemMark({ text, img }) {
 
 function BonusGratis({ value, className = '' }) {
   const [imgMap, setImgMap] = useState(null);
+  const [preview, setPreview] = useState(null); // { img, label } when a photo is zoomed
   useEffect(() => {
     let alive = true;
     getFreeItemImageMap().then((m) => { if (alive) setImgMap(m); }).catch(() => {});
     return () => { alive = false; };
   }, []);
+  useEffect(() => {
+    if (!preview) return;
+    const onKey = (e) => { if (e.key === 'Escape') setPreview(null); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [preview]);
 
   const rows = (value ?? '').split('\n').map((s) => s.trim()).filter(Boolean);
   if (!rows.length) return null;
   const items = rows.filter((r) => !isBonusNote(r));
   const notes = rows.filter((r) => isBonusNote(r));
   return (
+    <>
     <div className={`border border-gray-100 rounded-lg bg-gray-50/60 overflow-hidden ${className}`}>
       <div className="flex items-center gap-2 px-3 pt-2.5 pb-2 border-b border-gray-100">
         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" className="w-3.5 h-3.5 text-emerald-600 flex-shrink-0">
@@ -512,7 +527,7 @@ function BonusGratis({ value, className = '' }) {
       <ul className="px-3 py-2.5 m-0 list-none flex flex-col gap-2">
         {items.map((str, i) => (
           <li key={i} className="flex items-center gap-3 m-0 text-[13px] text-gray-700 leading-snug">
-            <BonusItemMark text={str} img={imgMap ? imgMap[freeItemKey(str)] : null} />
+            <BonusItemMark text={str} img={imgMap ? imgMap[freeItemKey(str)] : null} onPreview={setPreview} />
             <span className="min-w-0 break-words">{str}</span>
           </li>
         ))}
@@ -525,6 +540,34 @@ function BonusGratis({ value, className = '' }) {
         </div>
       )}
     </div>
+
+    {preview && (
+      <div
+        onClick={() => setPreview(null)}
+        role="dialog"
+        aria-modal="true"
+        className="fixed inset-0 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+        style={{ zIndex: 1000 }}
+      >
+        <div className="relative w-full max-w-sm" onClick={(e) => e.stopPropagation()}>
+          <img
+            src={preview.img}
+            alt={preview.label}
+            className="w-full h-auto max-h-[70vh] object-contain rounded-xl bg-white p-2 shadow-2xl"
+          />
+          <p className="mt-3 text-center text-white text-sm font-medium px-4 break-words">{preview.label}</p>
+          <button
+            type="button"
+            onClick={() => setPreview(null)}
+            aria-label="Tutup"
+            className="absolute -top-3 -right-3 w-9 h-9 rounded-full bg-white text-gray-800 shadow-lg flex items-center justify-center text-lg hover:bg-gray-100"
+          >
+            ✕
+          </button>
+        </div>
+      </div>
+    )}
+    </>
   );
 }
 
