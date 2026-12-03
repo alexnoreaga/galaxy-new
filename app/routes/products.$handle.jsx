@@ -468,19 +468,24 @@ function BonusItemIcon({ text }) {
   );
 }
 
-// Staff-attached photo when the free item has one in the library; else the icon.
+// Each bonus item sits in a fixed framed tile so photos have presence and
+// photo-less items (icon fallback) stay visually consistent. Same on desktop + mobile.
 function BonusItemMark({ text, img }) {
   if (img) {
     return (
-      <img
-        src={img}
-        alt=""
-        loading="lazy"
-        className="w-8 h-8 rounded-md object-contain bg-white border border-gray-100 flex-shrink-0"
-      />
+      <span className="w-11 h-11 shrink-0 rounded-lg border border-gray-200 bg-white overflow-hidden flex items-center justify-center">
+        <img src={img} alt="" loading="lazy" className="w-full h-full object-contain" />
+      </span>
     );
   }
-  return <BonusItemIcon text={text} />;
+  const path = BONUS_ICON_PATHS[bonusIconName(text)];
+  return (
+    <span className="w-11 h-11 shrink-0 rounded-lg border border-gray-100 bg-gray-50 flex items-center justify-center">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" strokeWidth={1.6} stroke="currentColor" className="w-5 h-5 text-emerald-600">
+        <path strokeLinecap="round" strokeLinejoin="round" d={path} />
+      </svg>
+    </span>
+  );
 }
 
 function BonusGratis({ value, className = '' }) {
@@ -504,11 +509,11 @@ function BonusGratis({ value, className = '' }) {
         <span className="text-[11px] font-bold uppercase tracking-[0.15em] text-gray-600">Bonus Gratis</span>
         {items.length > 0 && <span className="ml-auto text-[10px] text-gray-400">{items.length} item</span>}
       </div>
-      <ul className="px-3 py-2 m-0 list-none flex flex-col gap-1.5">
+      <ul className="px-3 py-2.5 m-0 list-none flex flex-col gap-2">
         {items.map((str, i) => (
-          <li key={i} className="flex items-center gap-2 m-0 text-[13px] text-gray-700 leading-snug">
+          <li key={i} className="flex items-center gap-3 m-0 text-[13px] text-gray-700 leading-snug">
             <BonusItemMark text={str} img={imgMap ? imgMap[freeItemKey(str)] : null} />
-            {str}
+            <span className="min-w-0 break-words">{str}</span>
           </li>
         ))}
       </ul>
